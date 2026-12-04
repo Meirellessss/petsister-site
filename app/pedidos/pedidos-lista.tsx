@@ -3,17 +3,9 @@
 import { useState } from "react";
 import type { Pedido } from "@/lib/types";
 import { detalhePedido } from "./actions";
+import { BADGE_STATUS_PEDIDO as badgeStyle } from "@/lib/status-ui";
 import styles from "./pedidos.module.css";
-
-const badgeStyle: Record<string, { background: string; color: string }> = {
-  pendente: { background: "#fff7ed", color: "#c2410c" },
-  pago: { background: "#f0fdf4", color: "#166534" },
-  cancelado: { background: "#fef2f2", color: "#991b1b" },
-};
-
-function formatarPreco(v: number) {
-  return v.toFixed(2).replace(".", ",");
-}
+import { formatarPrecoSimples as formatarPreco } from "@/lib/formatadores";
 
 type Detalhe = Awaited<ReturnType<typeof detalhePedido>>;
 

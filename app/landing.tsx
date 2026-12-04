@@ -1,44 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Categoria, Perfil, Produto } from "@/lib/types";
-import { adicionarAoCarrinho } from "./carrinho/actions";
+import type { Banner, Perfil, Produto } from "@/lib/types";
 import { sair } from "./actions";
 import Icon from "@/components/Icon";
+import ProdutoCard from "@/components/ProdutoCard";
 import styles from "./landing.module.css";
 import Link from "next/link";
+import { normalizarDescontoPercentual } from "@/lib/formatadores";
 
 const WHATSAPP = "552124900947";
 const WHATSAPP_LABEL = "2490-0947";
 const INSTAGRAM = "petsisterracoes";
-
-function normalizarTextoBusca(valor: string | null | undefined) {
-  return (valor ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("pt-BR")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
-// Ícone por categoria — mantém o mesmo mapeamento (levemente peculiar) do site original,
-// onde "Ração" mostra o ícone de cão em vez de ração.
-const CATEGORIA_ICON: Record<string, string> = {
-  "Ração Cachorro": "racao",
-  "Ração Gato": "gato",
-  Ração: "racao",
-
-  Brinquedos: "brinquedos",
-  Conforto: "conforto",
-  Farmácia: "farmacia",
-  Higiene: "higiene",
-  Passeio: "passeio",
-  Petiscos: "petiscos",
-
-  "Banho e Tosa": "banho",
-  "Banho & Tosa": "banho",
-};
 
 const SERVICOS: [string, string, string, string][] = [
   ["banho", "Banho", "Banho completo com shampoo premium, secagem e perfuminho.", "a partir de R$ 45"],
@@ -67,32 +41,15 @@ const DEPOIMENTOS: [string, string, string][] = [
   ],
 ];
 
-function formatarPreco(v: number) {
-  return v.toFixed(2).replace(".", ",");
-}
-
-
 export default function Landing({
   banners,
-  categorias,
   produtos,
   cartCount,
   usuario,
   dadosLoja,
 }: {
-  categorias: Categoria[];
   produtos: Produto[];
-  banners: {
-    id: number;
-    titulo: string;
-    descricao: string;
-    etiqueta: string;
-    imagem_url: string;
-    texto_botao: string;
-    link_destino: string;
-    ordem: number;
-    ativo: boolean;
-  }[];
+  banners: Banner[];
   cartCount: number;
   usuario: { nome: string; perfil: Perfil } | null;
   dadosLoja: {
@@ -104,11 +61,7 @@ export default function Landing({
 
  
   const [busca, setBusca] = useState("");
-  const [catAtiva, setCatAtiva] = useState("");
   const [darkMode, setDarkMode] = useState(false);
-  const [produtoAdicionando, setProdutoAdicionando] = useState<number | null>(null);
-  const [erroCarrinho, setErroCarrinho] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [bannerAtual, setBannerAtual] = useState(0);
@@ -187,38 +140,6 @@ const mensagemEntregaExibida =
   "Consulte o prazo de entrega para sua região.";
 
   
-  const visiveis = useMemo(() => {
-  const termo = normalizarTextoBusca(busca);
-  const categoriaSelecionada = normalizarTextoBusca(catAtiva);
-
-  return produtos.filter((p) => {
-    const nome = normalizarTextoBusca(p.nome);
-    const descricao = normalizarTextoBusca(p.descricao);
-    const categoria = normalizarTextoBusca(p.categoria);
-
-    const correspondeBusca =
-      !termo ||
-      nome.includes(termo) ||
-      descricao.includes(termo) ||
-      categoria.includes(termo);
-
-    const correspondeCategoria =
-      !categoriaSelecionada ||
-      categoria === categoriaSelecionada;
-
-    return correspondeBusca && correspondeCategoria;
-  });
-}, [produtos, busca, catAtiva]);
-
-
-  
-  function filtrarCat(cat: string) {
-    setCatAtiva(cat);
-    setBusca("");
-  }
-
-  
-  
   const produtosParaCaes = produtos
     .filter((p) => {
       if (p.estoque <= 0) return false;
@@ -247,28 +168,13 @@ const mensagemEntregaExibida =
     })
     .slice(0, 4);
 
+  const produtosEmOferta = produtos.filter(
+    (produto) =>
+      produto.estoque > 0 &&
+      normalizarDescontoPercentual(produto.desconto_percentual) > 0
+  );
+
  
-function adicionarDireto(p: Produto) {
-  setErroCarrinho(null);
-  setProdutoAdicionando(p.id);
-
-  startTransition(async () => {
-    try {
-      const res = await adicionarAoCarrinho(p.id, 1);
-
-      if (!res.ok) {
-        setErroCarrinho(res.error);
-        return;
-      }
-
-      router.refresh();
-    } catch {
-      setErroCarrinho("Não foi possível adicionar o produto. Tente novamente.");
-    } finally {
-      setProdutoAdicionando(null);
-    }
-  });
-}
 
 
   return (
@@ -884,11 +790,7 @@ function adicionarDireto(p: Produto) {
       
       
       
-      {produtos.filter(
-  (p) =>
-    Number(p.desconto_percentual ?? 0) > 0 &&
-    p.estoque > 0
-).length >= 3 && (
+      {produtosEmOferta.length >= 3 && (
         <section
           className={styles.section}
           aria-labelledby="ofertas-titulo"
@@ -906,102 +808,13 @@ function adicionarDireto(p: Produto) {
             </div>
 
             <div className={styles.prodGrid}>
-              {produtos
-                .filter(
-                  (p) =>
-                    Number(p.desconto_percentual ?? 0) > 0 &&
-                    p.estoque > 0
-                )
-                .slice(0, 4)
-                .map((p) => {
-                  const desconto = Math.min(
-                    90,
-                    Math.max(0, Number(p.desconto_percentual ?? 0))
-                  );
-
-                  const precoOriginal = Number(p.preco);
-                  const precoFinal =
-                    Math.round(
-                      precoOriginal * (1 - desconto / 100) * 100
-                    ) / 100;
-
-                  return (
-                    <article
-                      className={styles.prodCard}
-                      key={`oferta-${p.id}`}
-                    >
-                      <Link
-                        href={`/produto/${p.id}`}
-                        className={styles.prodThumb}
-                        aria-label={`Ver oferta de ${p.nome}`}
-                      >
-
-                        {p.imagem ? (
-                          <img
-                            src={p.imagem.split(/\r?\n/)[0]}
-                            alt={p.nome}
-                          />
-                        ) : (
-                          <span className={styles.phIc}>
-                            <Icon
-                              name={CATEGORIA_ICON[p.categoria ?? ""] ?? "pata"}
-                              size={64}
-                            />
-                          </span>
-                        )}
-                      </Link>
-
-                      <div className={styles.prodBody}>
-                        <div className={styles.prodCat}>
-                          {p.categoria}
-                        </div>
-
-                        <Link
-                          href={`/produto/${p.id}`}
-                          className={styles.prodName}
-                        >
-                          {p.nome}
-                        </Link>
-
-                       
-                      {p.descricao?.trim() ? (
-  <p className={styles.prodDescription}>
-    {p.descricao.trim()}
-  </p>
-) : null}
-
-                        {p.porte ? (
-                          <span className={styles.prodPorte}>
-                            Porte: {p.porte === "Medio" ? "Médio" : p.porte}
-                          </span>
-                        ) : null}
-
-                        <div className={styles.prodPriceRow}>
-                          <span className={styles.prodOldPrice}>
-                            R$ {formatarPreco(precoOriginal)}
-                          </span>
-
-                          <span className={styles.prodPrice}>
-                            R$ {formatarPreco(precoFinal)}
-                          </span>
-
-                          <span className={styles.prodDiscountBadge}>
-                            -{desconto.toLocaleString("pt-BR")}%
-                          </span>
-                        </div>
-
-                        <Link
-                          href={`/produto/${p.id}`}
-                          className={styles.btnComprar}
-                        >
-                          Ver oferta
-                        </Link>
-
-
-                      </div>
-                    </article>
-                  );
-                })}
+              {produtosEmOferta.slice(0, 4).map((produto) => (
+                <ProdutoCard
+                  key={`oferta-${produto.id}`}
+                  produto={produto}
+                  variante="oferta"
+                />
+              ))}
             </div>
           </div>
         </section>
@@ -1012,13 +825,11 @@ function adicionarDireto(p: Produto) {
         {
           id: "caes",
           titulo: "Tudo para cachorros",
-          subtitulo: "Produtos para cuidar, alimentar e divertir seu cão.",
           itens: produtosParaCaes,
         },
         {
           id: "gatos",
           titulo: "Tudo para gatos",
-          subtitulo: "Encontre produtos para o bem-estar do seu gato.",
           itens: produtosParaGatos,
         },
       ]
@@ -1043,104 +854,13 @@ function adicionarDireto(p: Produto) {
               </div>
 
               <div className={styles.prodGrid}>
-                {secao.itens.map((p) => {
-                  const desconto = Math.min(
-                    90,
-                    Math.max(0, Number(p.desconto_percentual ?? 0))
-                  );
-
-                  const precoOriginal = Number(p.preco);
-                  const precoFinal =
-                    Math.round(
-                      precoOriginal * (1 - desconto / 100) * 100
-                    ) / 100;
-
-                  return (
-                    <article
-                      className={styles.prodCard}
-                      key={`${secao.id}-${p.id}`}
-                    >
-                      <Link
-                        href={`/produto/${p.id}`}
-                        className={styles.prodThumb}
-                        aria-label={`Ver ${p.nome}`}
-                      >
-                        {p.destaque && (
-                          <span className={styles.prodTag}>
-                            Destaque
-                          </span>
-                        )}
-
-                        {p.imagem ? (
-                          <img
-                            src={p.imagem.split(/\r?\n/)[0]}
-                            alt={p.nome}
-                          />
-                        ) : (
-                          <span className={styles.phIc}>
-                            <Icon
-                              name={CATEGORIA_ICON[p.categoria ?? ""] ?? "pata"}
-                              size={64}
-                            />
-                          </span>
-                        )}
-                      </Link>
-
-                      <div className={styles.prodBody}>
-                        <div className={styles.prodCat}>
-                          {p.categoria}
-                        </div>
-
-                        <Link
-                          href={`/produto/${p.id}`}
-                          className={styles.prodName}
-                        >
-                          {p.nome}
-                        </Link>
-                        
-                       
-                        {p.descricao?.trim() ? (
-                          <p className={styles.prodDescription}>
-                            {p.descricao.trim()}
-                          </p>
-                        ) : null}
-
-
-                        {p.porte ? (
-                        <span className={styles.prodPorte}>
-                          Porte: {p.porte === "Medio" ? "Médio" : p.porte}
-                        </span>
-                      ) : null}
-
-                        
-                        <div className={styles.prodPriceRow}>
-                          {desconto > 0 && (
-                            <span className={styles.prodOldPrice}>
-                              R$ {formatarPreco(precoOriginal)}
-                            </span>
-                          )}
-
-                          <span className={styles.prodPrice}>
-                            R$ {formatarPreco(precoFinal)}
-                          </span>
-
-                          {desconto > 0 && (
-                            <span className={styles.prodDiscountBadge}>
-                              -{desconto}%
-                            </span>
-                          )}
-                        </div>
-
-                        <Link
-                          href={`/produto/${p.id}`}
-                          className={styles.btnComprar}
-                        >
-                          Ver produto
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
+                {secao.itens.map((produto) => (
+                  <ProdutoCard
+                    key={`${secao.id}-${produto.id}`}
+                    produto={produto}
+                    variante="vitrine"
+                  />
+                ))}
               </div>
             </div>
           </section>

@@ -1,21 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import type { Banner } from "@/lib/types";
 import BannersClient from "./banners-client";
 import styles from "../admin.module.css";
-
-type Banner = {
-  id: number;
-  tipo: "principal" | "anuncio";
-  titulo: string;
-  descricao: string;
-  etiqueta: string;
-  imagem_url: string;
-  texto_botao: string;
-  link_destino: string;
-  ordem: number;
-  ativo: boolean;
-  criado_em?: string;
-  atualizado_em?: string;
-};
 
 export default async function BannersAdminPage() {
   const supabase = await createClient();

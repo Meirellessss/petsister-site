@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Porte, StatusAgendamento, StatusPedido } from "@/lib/types";
+import { DIAS_PADRAO_AGENDA, minutosDaHoraAgenda } from "@/lib/agenda-utils";
 
 type Resultado = { ok: true } | { ok: false; error: string };
 
@@ -21,6 +22,52 @@ async function exigirAdmin() {
 
   if (profile?.perfil !== "admin") throw new Error("Não autorizado");
   return supabase;
+}
+
+type ResultadoAtualizacaoConfiguracoes =
+  | { ok: true }
+  | { ok: false; etapa: "leitura" | "gravacao"; error: string }
+  | { ok: false; etapa: "ausente" };
+
+/** Lê as configurações atuais, mescla somente os campos enviados e salva o resultado. */
+async function atualizarConfiguracoesLoja(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  alteracoes: Record<string, unknown>
+): Promise<ResultadoAtualizacaoConfiguracoes> {
+  const { data: registro, error: erroLeitura } = await supabase
+    .from("petsister_configuracoes")
+    .select("configuracoes")
+    .eq("id", "global")
+    .maybeSingle();
+
+  if (erroLeitura) {
+    return { ok: false, etapa: "leitura", error: erroLeitura.message };
+  }
+
+  if (!registro) {
+    return { ok: false, etapa: "ausente" };
+  }
+
+  const atuais =
+    registro.configuracoes &&
+    typeof registro.configuracoes === "object" &&
+    !Array.isArray(registro.configuracoes)
+      ? registro.configuracoes as Record<string, unknown>
+      : {};
+
+  const { error: erroGravacao } = await supabase
+    .from("petsister_configuracoes")
+    .update({
+      configuracoes: { ...atuais, ...alteracoes },
+      atualizado_em: new Date().toISOString(),
+    })
+    .eq("id", "global");
+
+  if (erroGravacao) {
+    return { ok: false, etapa: "gravacao", error: erroGravacao.message };
+  }
+
+  return { ok: true };
 }
 
 const PORTES: Porte[] = ["Pequeno", "Medio", "Grande", "Todos"];
@@ -246,7 +293,7 @@ export async function atualizarStatusAgendamento(
 
 
 export async function salvarLimiteEstoqueBaixo(
-  estadoAtual: { ok: boolean; mensagem: string },
+  _estadoAtual: { ok: boolean; mensagem: string },
   formData: FormData
 ): Promise<{ ok: boolean; mensagem: string }> {
   try {
@@ -270,49 +317,18 @@ export async function salvarLimiteEstoqueBaixo(
       };
     }
 
-    const { data: registro, error: erroLeitura } = await supabase
-      .from("petsister_configuracoes")
-      .select("configuracoes")
-      .eq("id", "global")
-      .maybeSingle();
+    const resultado = await atualizarConfiguracoesLoja(supabase, {
+      estoque_limite_baixo: limite,
+    });
 
-    if (erroLeitura) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível ler as configurações: " + erroLeitura.message,
-      };
-    }
-
-    if (!registro) {
-      return {
-        ok: false,
-        mensagem: "Configuração global não encontrada no Supabase.",
-      };
-    }
-
-    const atuais =
-      registro.configuracoes &&
-      typeof registro.configuracoes === "object" &&
-      !Array.isArray(registro.configuracoes)
-        ? registro.configuracoes as Record<string, unknown>
-        : {};
-
-    const { error: erroAtualizacao } = await supabase
-      .from("petsister_configuracoes")
-      .update({
-        configuracoes: {
-          ...atuais,
-          estoque_limite_baixo: limite,
-        },
-        atualizado_em: new Date().toISOString(),
-      })
-      .eq("id", "global");
-
-    if (erroAtualizacao) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível salvar: " + erroAtualizacao.message,
-      };
+    if (!resultado.ok) {
+      const mensagem =
+        resultado.etapa === "leitura"
+          ? "Não foi possível ler as configurações: " + resultado.error
+          : resultado.etapa === "ausente"
+            ? "Configuração global não encontrada no Supabase."
+            : "Não foi possível salvar: " + resultado.error;
+      return { ok: false, mensagem };
     }
 
     revalidatePath("/admin/configuracoes");
@@ -360,43 +376,17 @@ export async function salvarConfiguracaoParcelamento(
       };
     }
 
-    const { data: registro, error: erroLeitura } = await supabase
-      .from("petsister_configuracoes")
-      .select("configuracoes")
-      .eq("id", "global")
-      .maybeSingle();
+    const resultado = await atualizarConfiguracoesLoja(supabase, {
+      parcelamento_ativo: parcelamentoAtivo,
+      parcelamento_maximo: parcelas,
+    });
 
-    if (erroLeitura || !registro) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível carregar as configurações da loja.",
-      };
-    }
-
-    const atuais =
-      registro.configuracoes &&
-      typeof registro.configuracoes === "object" &&
-      !Array.isArray(registro.configuracoes)
-        ? registro.configuracoes as Record<string, unknown>
-        : {};
-
-    const { error } = await supabase
-      .from("petsister_configuracoes")
-      .update({
-        configuracoes: {
-          ...atuais,
-          parcelamento_ativo: parcelamentoAtivo,
-          parcelamento_maximo: parcelas,
-        },
-        atualizado_em: new Date().toISOString(),
-      })
-      .eq("id", "global");
-
-    if (error) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível salvar o parcelamento: " + error.message,
-      };
+    if (!resultado.ok) {
+      const mensagem =
+        resultado.etapa === "gravacao"
+          ? "Não foi possível salvar o parcelamento: " + resultado.error
+          : "Não foi possível carregar as configurações da loja.";
+      return { ok: false, mensagem };
     }
 
     revalidatePath("/admin/configuracoes");
@@ -448,44 +438,18 @@ export async function salvarDadosLoja(
       };
     }
 
-    const { data: registro, error: erroLeitura } = await supabase
-      .from("petsister_configuracoes")
-      .select("configuracoes")
-      .eq("id", "global")
-      .maybeSingle();
+    const resultado = await atualizarConfiguracoesLoja(supabase, {
+      telefone_atendimento: telefone,
+      whatsapp_atendimento: whatsapp,
+      mensagem_entrega: mensagemEntrega,
+    });
 
-    if (erroLeitura || !registro) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível carregar as configurações da loja.",
-      };
-    }
-
-    const atuais =
-      registro.configuracoes &&
-      typeof registro.configuracoes === "object" &&
-      !Array.isArray(registro.configuracoes)
-        ? (registro.configuracoes as Record<string, unknown>)
-        : {};
-
-    const { error } = await supabase
-      .from("petsister_configuracoes")
-      .update({
-        configuracoes: {
-          ...atuais,
-          telefone_atendimento: telefone,
-          whatsapp_atendimento: whatsapp,
-          mensagem_entrega: mensagemEntrega,
-        },
-        atualizado_em: new Date().toISOString(),
-      })
-      .eq("id", "global");
-
-    if (error) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível salvar: " + error.message,
-      };
+    if (!resultado.ok) {
+      const mensagem =
+        resultado.etapa === "gravacao"
+          ? "Não foi possível salvar: " + resultado.error
+          : "Não foi possível carregar as configurações da loja.";
+      return { ok: false, mensagem };
     }
 
     revalidatePath("/admin/configuracoes");
@@ -516,14 +480,14 @@ export async function salvarConfiguracaoAgenda(
     const fechamento = String(formData.get("hora_fechamento") ?? "").trim();
     const intervalo = Number(formData.get("intervalo_agendamentos_minutos"));
 
-    const diasValidos = ["0", "1", "2", "3", "4", "5", "6"];
+    const diasValidos = new Set<string>(DIAS_PADRAO_AGENDA);
 
     const diasBanhoTosaRaw = formData.getAll("dias_banho_tosa").map(String);
     const diasVeterinarioRaw = formData.getAll("dias_veterinario").map(String);
 
     if (
-      diasBanhoTosaRaw.some((dia) => !diasValidos.includes(dia)) ||
-      diasVeterinarioRaw.some((dia) => !diasValidos.includes(dia))
+      diasBanhoTosaRaw.some((dia) => !diasValidos.has(dia)) ||
+      diasVeterinarioRaw.some((dia) => !diasValidos.has(dia))
     ) {
       return {
         ok: false,
@@ -543,12 +507,8 @@ export async function salvarConfiguracaoAgenda(
       };
     }
 
-    const minutos = (hora: string) => {
-      const [h, m] = hora.split(":").map(Number);
-      return h * 60 + m;
-    };
-
-    const duracao = minutos(fechamento) - minutos(abertura);
+    const duracao =
+      minutosDaHoraAgenda(fechamento) - minutosDaHoraAgenda(abertura);
 
     if (duracao <= 0) {
       return {
@@ -571,46 +531,20 @@ export async function salvarConfiguracaoAgenda(
       };
     }
 
-    const { data: registro, error: erroLeitura } = await supabase
-      .from("petsister_configuracoes")
-      .select("configuracoes")
-      .eq("id", "global")
-      .maybeSingle();
+    const resultado = await atualizarConfiguracoesLoja(supabase, {
+      hora_abertura: abertura,
+      hora_fechamento: fechamento,
+      intervalo_agendamentos_minutos: intervalo,
+      dias_banho_tosa: diasBanhoTosa,
+      dias_veterinario: diasVeterinario,
+    });
 
-    if (erroLeitura || !registro) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível carregar as configurações da loja.",
-      };
-    }
-
-    const atuais =
-      registro.configuracoes &&
-      typeof registro.configuracoes === "object" &&
-      !Array.isArray(registro.configuracoes)
-        ? registro.configuracoes as Record<string, unknown>
-        : {};
-
-    const { error } = await supabase
-      .from("petsister_configuracoes")
-      .update({
-        configuracoes: {
-          ...atuais,
-          hora_abertura: abertura,
-          hora_fechamento: fechamento,
-          intervalo_agendamentos_minutos: intervalo,
-          dias_banho_tosa: diasBanhoTosa,
-          dias_veterinario: diasVeterinario,
-        },
-        atualizado_em: new Date().toISOString(),
-      })
-      .eq("id", "global");
-
-    if (error) {
-      return {
-        ok: false,
-        mensagem: "Não foi possível salvar: " + error.message,
-      };
+    if (!resultado.ok) {
+      const mensagem =
+        resultado.etapa === "gravacao"
+          ? "Não foi possível salvar: " + resultado.error
+          : "Não foi possível carregar as configurações da loja.";
+      return { ok: false, mensagem };
     }
 
     revalidatePath("/admin/configuracoes");

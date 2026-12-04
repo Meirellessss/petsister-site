@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-function formatarPreco(valor: number) {
-  return valor.toFixed(2).replace(".", ",");
-}
+import { formatarPrecoSimples as formatarPreco } from "@/lib/formatadores";
 
 export default function CheckoutTeste({
   pedidoId,

@@ -12,6 +12,37 @@ export interface Profile {
   criado_em: string;
 }
 
+export interface Banner {
+  id: number;
+  tipo: "principal" | "anuncio";
+  titulo: string;
+  descricao: string;
+  etiqueta: string;
+  imagem_url: string;
+  texto_botao: string;
+  link_destino: string;
+  ordem: number;
+  ativo: boolean;
+  criado_em?: string;
+  atualizado_em?: string;
+}
+
+export interface ConfiguracaoAgendaFormulario {
+  horaAbertura: string;
+  horaFechamento: string;
+  intervaloMinutos: number;
+  diasBanhoTosa: string[];
+  diasVeterinario: string[];
+}
+
+export interface ConfiguracaoAgendaPublica {
+  hora_abertura: unknown;
+  hora_fechamento: unknown;
+  intervalo_agendamentos_minutos: unknown;
+  dias_banho_tosa: unknown;
+  dias_veterinario: unknown;
+}
+
 export interface Categoria {
   id: number;
   nome: string;
@@ -27,7 +58,7 @@ export interface Produto {
   categoria: string | null;
   porte: Porte;
   imagem: string | null;
-   destaque: boolean;
+  destaque: boolean;
   parcelamento_ativo: boolean;
   parcelamento_maximo: number;
   desconto_percentual: number;
@@ -53,6 +84,14 @@ export interface ItemPedido {
 export interface ItemPedidoComProduto extends ItemPedido {
   nome: string;
   imagem: string | null;
+}
+
+export interface AdminBairroRow {
+  zona: string;
+  bairro: string;
+  clientes: number | string;
+  pedidos_pagos: number | string;
+  faturamento_pago: number | string;
 }
 
 export interface AdminUsuarioRow {

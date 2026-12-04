@@ -6,10 +6,8 @@ import Link from "next/link";
 import type { ItemPedidoComProduto } from "@/lib/types";
 import { removerItem } from "./actions";
 import styles from "./carrinho.module.css";
-
-function formatarPreco(v: number) {
-  return v.toFixed(2).replace(".", ",");
-}
+import { formatarPrecoSimples as formatarPreco } from "@/lib/formatadores";
+import { obterPrimeiraImagem } from "@/lib/imagens";
 
 export default function CarrinhoInterativo({
   itens,
@@ -92,7 +90,7 @@ export default function CarrinhoInterativo({
         {itens.map((it) => (
           <div className={styles.item} key={it.id}>
             <div className={styles.itemIcon}>
-              {it.imagem ?<img src={it.imagem.split(/\r?\n/)[0]} alt="" /> : "🐾"}
+              {it.imagem ?<img src={obterPrimeiraImagem(it.imagem)!} alt="" /> : "🐾"}
             </div>
             <div className={styles.itemInfo}>
               <strong>{it.nome}</strong>

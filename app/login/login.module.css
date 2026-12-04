@@ -99,15 +99,6 @@
   color: var(--p600);
   font-weight: 600;
 }
-.hint {
-  margin-top: 1.8rem;
-  padding-top: 1.4rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.77rem;
-  color: var(--muted);
-  text-align: center;
-  line-height: 1.7;
-}
 .passwordWrapper {
   position: relative;
   width: 100%;

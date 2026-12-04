@@ -1,23 +1,9 @@
 
 import FiltroBairros from "./filtro-bairros";
 import { createClient } from "@/lib/supabase/server";
-import type { AdminUsuarioRow } from "@/lib/types";
+import type { AdminBairroRow, AdminUsuarioRow } from "@/lib/types";
 import styles from "../admin.module.css";
-
-interface AdminBairroRow {
-  zona: string;
-  bairro: string;
-  clientes: number | string;
-  pedidos_pagos: number | string;
-  faturamento_pago: number | string;
-}
-
-function moeda(valor: number) {
-  return Number(valor || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
+import { formatarMoedaBRL as moeda } from "@/lib/formatadores";
 
 export default async function UsuariosAdminPage() {
   const supabase = await createClient();

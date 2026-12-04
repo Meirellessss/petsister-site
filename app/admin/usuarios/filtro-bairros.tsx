@@ -3,14 +3,8 @@
 
 import { useMemo, useState } from "react";
 import styles from "../admin.module.css";
-
-interface BairroRow {
-  zona: string;
-  bairro: string;
-  clientes: number | string;
-  pedidos_pagos: number | string;
-  faturamento_pago: number | string;
-}
+import type { AdminBairroRow } from "@/lib/types";
+import { formatarMoedaBRL as moeda } from "@/lib/formatadores";
 
 interface ResumoZona {
   zona: string;
@@ -19,18 +13,11 @@ interface ResumoZona {
   faturamento_pago: number;
 }
 
-function moeda(valor: number) {
-  return Number(valor || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
 export default function FiltroBairros({
   bairros,
   clientesSemBairro,
 }: {
-  bairros: BairroRow[];
+  bairros: AdminBairroRow[];
   clientesSemBairro: number;
 }) {
   const [zonaSelecionada, setZonaSelecionada] = useState("Todas");

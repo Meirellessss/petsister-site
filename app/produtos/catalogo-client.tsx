@@ -9,6 +9,14 @@ import { adicionarAoCarrinho } from "@/app/carrinho/actions";
 import AreaHeader from "@/components/AreaHeader";
 import Icon from "@/components/Icon";
 import catalogoStyles from "./catalogo.module.css";
+import {
+  calcularValorParcela,
+  calcularPrecoComDesconto,
+  formatarPrecoComMilhar as formatarPreco,
+  normalizarDescontoPercentual,
+  normalizarTextoBusca,
+} from "@/lib/formatadores";
+import { obterPrimeiraImagem } from "@/lib/imagens";
 
 
 type CatalogoProps = {
@@ -32,33 +40,6 @@ const ICONES: Record<string, string> = {
   "Petiscos": "petiscos",
 };
 
-function normalizarTextoBusca(valor: string | null | undefined) {
-  return (valor ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("pt-BR")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
-function formatarPreco(valor: number) {
-  return Number(valor).toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-function precoFinal(produto: Produto) {
-  const desconto = Math.min(
-    90,
-    Math.max(0, Number(produto.desconto_percentual ?? 0))
-  );
-
-  return (
-    Math.round(Number(produto.preco) * (1 - desconto / 100) * 100) /
-    100
-  );
-}
 
 export default function CatalogoClient({
    categorias,
@@ -103,10 +84,16 @@ export default function CatalogoClient({
   return resultado.sort((a, b) => {
     switch (ordenacao) {
       case "preco-menor":
-        return precoFinal(a) - precoFinal(b);
+        return (
+          calcularPrecoComDesconto(a.preco, a.desconto_percentual) -
+          calcularPrecoComDesconto(b.preco, b.desconto_percentual)
+        );
 
       case "preco-maior":
-        return precoFinal(b) - precoFinal(a);
+        return (
+          calcularPrecoComDesconto(b.preco, b.desconto_percentual) -
+          calcularPrecoComDesconto(a.preco, a.desconto_percentual)
+        );
 
       case "nome-az":
         return a.nome.localeCompare(b.nome, "pt-BR");
@@ -277,16 +264,15 @@ export default function CatalogoClient({
               <section className={catalogoStyles.section}>
                 <div className={catalogoStyles.prodGrid}>
                   {produtosVisiveis.map((produto) => {
-                    const desconto = Math.min(
-                      90,
-                      Math.max(
-                        0,
-                        Number(produto.desconto_percentual ?? 0)
-                      )
+                    const desconto = normalizarDescontoPercentual(
+                      produto.desconto_percentual
                     );
 
                     const precoOriginal = Number(produto.preco);
-                    const precoAtual = precoFinal(produto);
+                    const precoAtual = calcularPrecoComDesconto(
+                      precoOriginal,
+                      desconto
+                    );
 
                     const parcelas = Math.min(
                       12,
@@ -300,8 +286,7 @@ export default function CatalogoClient({
                       produto.parcelamento_ativo === true &&
                       parcelas > 1;
 
-                    const valorParcela =
-                      Math.round((precoAtual / parcelas) * 100) / 100;
+                    const valorParcela = calcularValorParcela(precoAtual, parcelas);
 
                     return (
                       <article
@@ -321,7 +306,7 @@ export default function CatalogoClient({
 
                           {produto.imagem ? (
                             <img
-                              src={produto.imagem.split(/\r?\n/)[0]}
+                              src={obterPrimeiraImagem(produto.imagem)!}
                               alt={produto.nome}
                             />
                           ) : (

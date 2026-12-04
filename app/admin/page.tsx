@@ -3,19 +3,12 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type {
   AdminUsuarioRow,
+  AdminBairroRow,
   Pedido,
   Agendamento,
-  Produto,
 } from "@/lib/types";
 import styles from "./admin.module.css";
-
-interface BairroRow {
-  zona: string;
-  bairro: string;
-  clientes: number | string;
-  pedidos_pagos: number | string;
-  faturamento_pago: number | string;
-}
+import { formatarMoedaBRL as moeda } from "@/lib/formatadores";
 
 interface ProdutoDashboard {
   id: number;
@@ -32,13 +25,6 @@ const ZONAS = [
   "Centro",
 ];
 
-function moeda(valor: number) {
-  return Number(valor || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
 function dataHora(valor: string) {
   return new Date(valor).toLocaleString("pt-BR", {
     timeZone: "America/Sao_Paulo",
@@ -49,11 +35,6 @@ function dataHora(valor: string) {
   });
 }
 
-function dataCadastro(valor: string) {
-  return new Date(valor).toLocaleDateString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-  });
-}
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
@@ -87,7 +68,7 @@ export default async function AdminDashboardPage() {
   ]);
 
   const listaUsuarios = (usuarios ?? []) as AdminUsuarioRow[];
-  const listaBairros = (bairros ?? []) as BairroRow[];
+  const listaBairros = (bairros ?? []) as AdminBairroRow[];
   const listaPedidos = (pedidos ?? []) as Pedido[];
   const listaProdutos = (produtos ?? []) as ProdutoDashboard[];
   const listaAgendamentos = (agendamentos ?? []) as Agendamento[];
@@ -202,10 +183,6 @@ export default async function AdminDashboardPage() {
 
   const maiorFaturamento = [...resumoRegioes].sort(
     (a, b) => b.faturamento_pago - a.faturamento_pago
-  )[0];
-
-  const maiorQuantidadeClientes = [...resumoRegioes].sort(
-    (a, b) => b.clientes - a.clientes
   )[0];
 
   const regioesComVenda = resumoRegioes.filter(

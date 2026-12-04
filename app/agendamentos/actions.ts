@@ -4,25 +4,20 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { PortePet } from "@/lib/types";
+import {
+  gerarHorariosAgenda,
+  minutosDaHoraAgenda,
+  normalizarDiasAgenda,
+  normalizarIntervaloAgenda,
+  obterCategoriaServicoAgenda,
+  validarHoraAgenda,
+} from "@/lib/agenda-utils";
 
 const PORTES: PortePet[] = [
   "Pequeno",
   "Medio",
   "Grande",
 ];
-
-const SERVICOS_BANHO_TOSA = [
-  "Banho",
-  "Tosa",
-  "Banho e Tosa",
-];
-
-const SERVICOS_VETERINARIO = [
-  "Consulta Veterinária",
-  "Vacinação",
-];
-
-const DIAS_PADRAO = ["1", "2", "3", "4", "5", "6", "0"];
 
 type ConfiguracaoAgenda = {
   abertura: string;
@@ -31,46 +26,6 @@ type ConfiguracaoAgenda = {
   diasBanhoTosa: string[];
   diasVeterinario: string[];
 };
-
-function obterCategoriaServico(
-  servico: string
-): "banho_tosa" | "veterinario" | "outro" {
-  if (SERVICOS_BANHO_TOSA.includes(servico)) {
-    return "banho_tosa";
-  }
-
-  if (SERVICOS_VETERINARIO.includes(servico)) {
-    return "veterinario";
-  }
-
-  return "outro";
-}
-
-function normalizarDias(valor: unknown): string[] {
-  if (!Array.isArray(valor)) {
-    return DIAS_PADRAO;
-  }
-
-  return [...new Set(
-    valor.filter(
-      (dia): dia is string =>
-        typeof dia === "string" &&
-        DIAS_PADRAO.includes(dia)
-    )
-  )];
-}
-
-function validarHora(valor: unknown, padrao: string) {
-  return typeof valor === "string" &&
-    /^([01]\d|2[0-3]):[0-5]\d$/.test(valor)
-      ? valor
-      : padrao;
-}
-
-function minutosDaHora(hora: string) {
-  const [h, m] = hora.split(":").map(Number);
-  return h * 60 + m;
-}
 
 function obterDiaSemana(data: string) {
   const [ano, mes, dia] = data.split("-").map(Number);
@@ -113,30 +68,6 @@ function horarioLocalParaISO(
 }
 
 
-function gerarHorarios(config: ConfiguracaoAgenda) {
-  const inicio = minutosDaHora(config.abertura);
-  const fim = minutosDaHora(config.fechamento);
-
-  if (fim <= inicio || config.intervalo <= 0) {
-    return [];
-  }
-
-  const horarios: string[] = [];
-
-  for (
-    let minutos = inicio;
-    minutos <= fim;
-    minutos += config.intervalo
-  ) {
-    horarios.push(
-      `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(
-        minutos % 60
-      ).padStart(2, "0")}`
-    );
-  }
-
-  return horarios;
-}
 
 async function carregarConfiguracaoAgenda() {
   const supabase = await createClient();
@@ -157,27 +88,24 @@ async function carregarConfiguracaoAgenda() {
     };
   }
 
-  const abertura = validarHora(
+  const abertura = validarHoraAgenda(
     registro.hora_abertura,
     "08:00"
   );
 
-  const fechamento = validarHora(
+  const fechamento = validarHoraAgenda(
     registro.hora_fechamento,
     "18:00"
   );
 
-  const intervaloSalvo = Number(
+  const intervalo = normalizarIntervaloAgenda(
     registro.intervalo_agendamentos_minutos
   );
 
-  const intervalo = [10, 15, 20, 30, 60].includes(intervaloSalvo)
-    ? intervaloSalvo
-    : 30;
-
   if (
-    minutosDaHora(fechamento) <= minutosDaHora(abertura) ||
-    (minutosDaHora(fechamento) - minutosDaHora(abertura)) % intervalo !== 0
+    minutosDaHoraAgenda(fechamento) <= minutosDaHoraAgenda(abertura) ||
+    (minutosDaHoraAgenda(fechamento) - minutosDaHoraAgenda(abertura)) %
+      intervalo !== 0
   ) {
     return {
       supabase,
@@ -193,8 +121,8 @@ async function carregarConfiguracaoAgenda() {
       abertura,
       fechamento,
       intervalo,
-      diasBanhoTosa: normalizarDias(registro.dias_banho_tosa),
-      diasVeterinario: normalizarDias(registro.dias_veterinario),
+      diasBanhoTosa: normalizarDiasAgenda(registro.dias_banho_tosa),
+      diasVeterinario: normalizarDiasAgenda(registro.dias_veterinario),
     } satisfies ConfiguracaoAgenda,
   };
 }
@@ -277,7 +205,11 @@ if (!inicio || !fim) {
     return [];
   }
 
-  const horariosValidos = gerarHorarios(configuracao);
+  const horariosValidos = gerarHorariosAgenda(
+    configuracao.abertura,
+    configuracao.fechamento,
+    configuracao.intervalo
+  );
 
   return registros
     .filter((registro) => {
@@ -286,7 +218,7 @@ if (!inicio || !fim) {
       }
 
       return (
-        obterCategoriaServico(registro.servico) === categoria
+        obterCategoriaServicoAgenda(registro.servico) === categoria
       );
     })
     .map((registro) =>
@@ -365,7 +297,7 @@ export async function criarAgendamento(
     };
   }
 
-  const categoria = obterCategoriaServico(servico);
+  const categoria = obterCategoriaServicoAgenda(servico);
 
   if (categoria === "outro") {
     return {
@@ -384,7 +316,11 @@ export async function criarAgendamento(
     };
   }
 
-  const horariosValidos = gerarHorarios(configuracao);
+  const horariosValidos = gerarHorariosAgenda(
+    configuracao.abertura,
+    configuracao.fechamento,
+    configuracao.intervalo
+  );
 
   if (!horariosValidos.includes(horario)) {
     return {
@@ -433,7 +369,7 @@ if (!inicio || !fim) {
       return false;
     }
 
-    return obterCategoriaServico(registro.servico) === categoria;
+    return obterCategoriaServicoAgenda(registro.servico) === categoria;
   });
 
   if (horarioOcupado) {

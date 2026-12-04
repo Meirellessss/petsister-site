@@ -1,31 +1,17 @@
 
 import AreaHeader from "@/components/AreaHeader";
+import type { ConfiguracaoAgendaPublica } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { getMeusAgendamentos, getUsuarioAtual } from "@/lib/queries";
 import AgendamentoForm from "./agendamento-form";
 import Icon from "@/components/Icon";
+import { BADGE_STATUS_AGENDAMENTO as badgeStyle } from "@/lib/status-ui";
 import styles from "./agendamentos.module.css";
-
-const DIAS_PADRAO = ["1", "2", "3", "4", "5", "6", "0"];
-
-type ConfiguracaoAgenda = {
-  hora_abertura: string;
-  hora_fechamento: string;
-  intervalo_agendamentos_minutos: number;
-  dias_banho_tosa: unknown;
-  dias_veterinario: unknown;
-};
-
-function normalizarDias(valor: unknown): string[] {
-  if (!Array.isArray(valor)) return DIAS_PADRAO;
-
-  return [...new Set(
-    valor.filter(
-      (dia): dia is string =>
-        typeof dia === "string" && DIAS_PADRAO.includes(dia)
-    )
-  )];
-}
+import {
+  normalizarDiasAgenda,
+  normalizarIntervaloAgenda,
+  validarHoraAgenda,
+} from "@/lib/agenda-utils";
 
 const ICONES: Record<string, string> = {
   Banho: "banho",
@@ -34,12 +20,6 @@ const ICONES: Record<string, string> = {
   "Consulta Veterinária": "veterinario",
   Vacinação: "vacina",
   Adestramento: "adestramento",
-};
-
-const badgeStyle: Record<string, { background: string; color: string }> = {
-  agendado: { background: "#fff7ed", color: "#c2410c" },
-  concluido: { background: "#f0fdf4", color: "#166534" },
-  cancelado: { background: "#fef2f2", color: "#991b1b" },
 };
 
 export default async function AgendamentosPage() {
@@ -59,26 +39,16 @@ export default async function AgendamentosPage() {
 
   const registro = (
     resultadoAgenda.error ? undefined : resultadoAgenda.data?.[0]
-  ) as ConfiguracaoAgenda | undefined;
-
-  const validarHora = (valor: unknown, padrao: string) =>
-    typeof valor === "string" &&
-    /^([01]\d|2[0-3]):[0-5]\d$/.test(valor)
-      ? valor
-      : padrao;
-
-  const intervaloSalvo = Number(
-    registro?.intervalo_agendamentos_minutos ?? 30
-  );
+  ) as ConfiguracaoAgendaPublica | undefined;
 
   const configuracao = {
-    horaAbertura: validarHora(registro?.hora_abertura, "08:00"),
-    horaFechamento: validarHora(registro?.hora_fechamento, "18:00"),
-    intervaloMinutos: [10, 15, 20, 30, 60].includes(intervaloSalvo)
-      ? intervaloSalvo
-      : 30,
-    diasBanhoTosa: normalizarDias(registro?.dias_banho_tosa),
-    diasVeterinario: normalizarDias(registro?.dias_veterinario),
+    horaAbertura: validarHoraAgenda(registro?.hora_abertura, "08:00"),
+    horaFechamento: validarHoraAgenda(registro?.hora_fechamento, "18:00"),
+    intervaloMinutos: normalizarIntervaloAgenda(
+      registro?.intervalo_agendamentos_minutos
+    ),
+    diasBanhoTosa: normalizarDiasAgenda(registro?.dias_banho_tosa),
+    diasVeterinario: normalizarDiasAgenda(registro?.dias_veterinario),
   };
 
   return (

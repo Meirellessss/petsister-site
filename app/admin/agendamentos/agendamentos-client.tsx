@@ -8,6 +8,7 @@ import type {
 } from "@/lib/types";
 import { atualizarStatusAgendamento } from "../actions";
 import styles from "../admin.module.css";
+import { obterCategoriaServicoAgenda } from "@/lib/agenda-utils";
 
 type Filtro = "todos" | "banho_tosa" | "veterinario";
 
@@ -35,47 +36,16 @@ const HORARIOS = [
   "18:00",
 ];
 
-const SERVICOS_BANHO = [
-  "Banho",
-  "Tosa",
-  "Banho e Tosa",
-];
-
-const SERVICOS_VETERINARIO = [
-  "Consulta Veterinária",
-  "Vacinação",
-];
-
-const badgeStyle: Record<
-  string,
-  { background: string; color: string }
-> = {
-  agendado: {
-    background: "#fff7ed",
-    color: "#c2410c",
-  },
-  concluido: {
-    background: "#f0fdf4",
-    color: "#166534",
-  },
-  cancelado: {
-    background: "#fef2f2",
-    color: "#991b1b",
-  },
-};
-
 function grupoServico(
   servico: string
 ): "banho_tosa" | "veterinario" {
-  if (SERVICOS_VETERINARIO.includes(servico)) {
-    return "veterinario";
-  }
-
-  return "banho_tosa";
+  return obterCategoriaServicoAgenda(servico) === "veterinario"
+    ? "veterinario"
+    : "banho_tosa";
 }
 
 function formatarData(data: string) {
-  const [ano, mes, dia] = data.split("-");
+  const [, mes, dia] = data.split("-");
 
   return `${dia}/${mes}`;
 }

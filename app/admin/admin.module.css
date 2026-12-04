@@ -366,11 +366,6 @@ textarea.fc {
   font-weight: 500;
   margin-bottom: 1.2rem;
 }
-.aOk {
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
 .aInfo {
   background: #eff6ff;
   color: #1d4ed8;
@@ -390,8 +385,6 @@ textarea.fc {
     grid-template-columns: 1fr;
   }
 }
-
-
 
 .scheduleStats {
   display: grid;
@@ -592,7 +585,6 @@ textarea.fc {
     border-top: 1px solid #eadfd2;
   }
 }
-
 
 /* =========================================
    PETSISTER ADMIN — BASE VISUAL INTEGRADA
@@ -868,7 +860,6 @@ textarea.fc {
   }
 }
 
-
 /* =========================================
    DASHBOARD — CENTRAL DE ATENÇÃO PETSISTER
    ========================================= */
@@ -929,18 +920,6 @@ textarea.fc {
   line-height: 1.6;
 }
 
-.welcomePaw {
-  display: flex;
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 15px;
-  background: var(--p50);
-  font-size: 1.8rem;
-}
-
 .attentionSection {
   margin-bottom: 24px;
   padding: 22px;
@@ -979,129 +958,6 @@ textarea.fc {
   line-height: 1.6;
 }
 
-.attentionGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  align-items: stretch;
-}
-
-.attentionCard {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 17px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-}
-
-.attentionCardTop {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.attentionIcon {
-  display: flex;
-  width: 42px;
-  height: 42px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 11px;
-  font-size: 1.25rem;
-}
-
-.attentionIconOrange {
-  background: var(--p50);
-}
-
-.attentionIconBlue {
-  background: #eaf1ff;
-}
-
-.attentionCount {
-  color: var(--ink);
-  font-size: 1.8rem;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.attentionCard h4 {
-  color: var(--ink);
-  font-size: 0.93rem;
-  font-weight: 800;
-}
-
-.attentionCard > p {
-  min-height: 44px;
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.65;
-}
-
-.attentionLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: auto;
-  padding-top: 16px;
-  color: var(--p600);
-  font-size: 0.81rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.attentionLink:hover {
-  color: var(--p700);
-  text-decoration: underline;
-}
-
-.attentionStockList {
-  width: 100%;
-  margin-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
-.attentionStockRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.attentionStockName {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 0.76rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.attentionQty,
-.attentionQtyCritical {
-  flex-shrink: 0;
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-
-.attentionQty {
-  color: #16803d;
-}
-
-.attentionQtyCritical {
-  color: #dc2626;
-}
-
 .dashboardTableLink {
   flex-shrink: 0;
   color: var(--p600);
@@ -1133,13 +989,6 @@ textarea.fc {
 
 /* Ajuste dos cartões em telas menores */
 @media (max-width: 1100px) {
-  .attentionGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .attentionCard:last-child {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 800px) {
@@ -1150,14 +999,6 @@ textarea.fc {
   .attentionSection {
     padding: 16px;
   }
-
-  .attentionGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .attentionCard:last-child {
-    grid-column: auto;
-  }
 }
 
 @media (max-width: 480px) {
@@ -1166,26 +1007,14 @@ textarea.fc {
     padding: 14px;
   }
 
-  .welcomePaw {
-    width: 43px;
-    height: 43px;
-    flex-basis: 43px;
-    font-size: 1.35rem;
-  }
-
   .attentionSection {
     padding: 12px;
-  }
-
-  .attentionCard {
-    padding: 14px;
   }
 
   .attentionHeading h3 {
     font-size: 1.05rem;
   }
 }
-
 
 /* ==========================================
    PETSISTER — NOVO PADRÃO VISUAL DO ADMIN
@@ -1503,12 +1332,6 @@ textarea.fc {
   line-height: 1.55;
 }
 
-.aOk {
-  border-color: #b7e3c7;
-  background: #effaf2;
-  color: #166534;
-}
-
 .aInfo {
   border-color: #c5d8fa;
   background: #eff5ff;
@@ -1624,11 +1447,6 @@ textarea.fc {
   padding: 22px;
 }
 
-.attentionCard {
-  border-radius: 14px;
-  background: var(--bg);
-}
-
 .attentionHeading h3 {
   font-family: var(--font-sans);
   font-weight: 900;
@@ -1680,12 +1498,6 @@ textarea.fc {
   background: var(--bg);
   border-color: var(--border);
   color: var(--muted);
-}
-
-:global([data-theme="dark"]) .aOk {
-  background: #183a2b;
-  border-color: #276443;
-  color: #9fe0b7;
 }
 
 :global([data-theme="dark"]) .aInfo {
@@ -1878,56 +1690,8 @@ textarea.fc {
   line-height: 1.5;
 }
 
-.productCardHeading {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.productCardHeading h3 {
-  color: var(--p900);
-  font-family: var(--font-sans);
-  font-size: 1.05rem;
-  font-weight: 900;
-}
-
-.productCardHeading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-
-.productFilters {
-  align-items: center;
-}
-
-.productFilters > * {
-  min-width: 0;
-}
-
-.productMetrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-
-.productMetrics > div {
-  min-width: 0;
-  border-radius: 14px !important;
-  box-shadow: 0 3px 12px rgba(12, 24, 64, 0.035);
-}
-
-.productCount {
-  color: var(--muted);
-  margin-bottom: 0.8rem;
-  font-size: 0.82rem;
-}
-
 @media (max-width: 650px) {
-  .productMetrics {
-    grid-template-columns: 1fr !important;
-  }
 }
-
 
 /* =========================================
    PETSISTER - CATÁLOGO ADMINISTRATIVO
@@ -2032,14 +1796,6 @@ textarea.fc {
   line-height: 1.1;
 }
 
-/* Contagem de produtos */
-
-.productAdminCount {
-  margin: 0 20px 13px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
 /* Nome e descrição */
 
 .productAdminName {
@@ -2119,10 +1875,6 @@ textarea.fc {
     min-height: 75px;
   }
 
-  .productAdminCount {
-    margin: 0 14px 12px;
-  }
-
   .productAdminModal .modalBody {
     padding: 15px;
   }
@@ -2142,7 +1894,6 @@ textarea.fc {
   background: #1d342b !important;
   border-color: #365c47 !important;
 }
-
 
 /* ======================================
    PETSISTER - GESTÃO DE PEDIDOS
@@ -2368,7 +2119,6 @@ textarea.fc {
 .sbWordmark span {
   color: #f08030 !important;
 }
-
 
 /* =========================================
    PETSISTER ADMIN — AJUSTE FINAL DO LAYOUT
@@ -2659,7 +2409,6 @@ textarea.fc {
   }
 }
 
-
 /* =========================================
    PETSISTER - INDICADORES DO CATÁLOGO
    ========================================= */
@@ -2669,83 +2418,6 @@ textarea.fc {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin: 20px;
-}
-
-.productMetricCard {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-width: 0;
-  min-height: 100px;
-  padding: 17px;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 3px 12px rgba(12, 24, 64, .035);
-  transition: transform .18s, box-shadow .18s;
-}
-
-.productMetricCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 7px 18px rgba(12, 24, 64, .07);
-}
-
-.productMetricIcon {
-  display: flex;
-  flex: 0 0 43px;
-  width: 43px;
-  height: 43px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  font-size: 19px;
-}
-
-.productMetricTotal .productMetricIcon {
-  color: #17336f;
-  background: #edf3ff;
-}
-
-.productMetricEmpty .productMetricIcon {
-  color: #b42318;
-  background: #fff0ed;
-}
-
-.productMetricLow .productMetricIcon {
-  color: #b76515;
-  background: #fff4e5;
-}
-
-.productMetricOk .productMetricIcon {
-  color: #168348;
-  background: #eaf7ef;
-}
-
-.productMetricInfo {
-  min-width: 0;
-}
-
-.productMetricLabel {
-  color: var(--muted);
-  font-size: .73rem;
-  font-weight: 750;
-  line-height: 1.4;
-}
-
-.productMetricValue {
-  display: block;
-  margin-top: 4px;
-  color: var(--p900);
-  font-size: 1.65rem;
-  font-weight: 900;
-  line-height: 1.1;
-}
-
-.productMetricHint {
-  display: block;
-  margin-top: 4px;
-  color: var(--soft);
-  font-size: .68rem;
 }
 
 /* Prévia das fotos na tabela */
@@ -2782,32 +2454,6 @@ textarea.fc {
   min-width: 0;
 }
 
-.productAdminProductTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 5px;
-}
-
-.productAdminProductTag {
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: #fff1e8;
-  color: #b94b13;
-  font-size: .64rem;
-  font-weight: 800;
-}
-
-/* Tabela do catálogo */
-.productAdminTable .table tbody td {
-  padding-top: 13px;
-  padding-bottom: 13px;
-}
-
-.productAdminTable .table tbody tr:hover {
-  background: #fffaf6;
-}
-
 @media (max-width: 1050px) {
   .productAdminMetrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2820,23 +2466,12 @@ textarea.fc {
     margin: 14px;
     gap: 9px;
   }
-
-  .productMetricCard {
-    min-height: 82px;
-    padding: 12px 14px;
-  }
-}
-
-:global([data-theme="dark"]) .productMetricCard {
-  background: var(--white);
-  border-color: var(--border);
 }
 
 :global([data-theme="dark"]) .productAdminThumb {
   background: var(--p50);
   border-color: var(--border);
 }
-
 
 /* =========================================
    PETSISTER — ESPAÇAMENTOS DO DASHBOARD
@@ -2914,27 +2549,6 @@ textarea.fc {
   }
 }
 
-/* Cores dos novos indicadores de produtos */
-.productAdminMetrics > div.productMetricTotal {
-  background: #edf3ff !important;
-  border-color: #dbe7ff !important;
-}
-
-.productAdminMetrics > div.productMetricEmpty {
-  background: #fff0ed !important;
-  border-color: #f2cbc5 !important;
-}
-
-.productAdminMetrics > div.productMetricLow {
-  background: #fff5e8 !important;
-  border-color: #f3dfbd !important;
-}
-
-.productAdminMetrics > div.productMetricOk {
-  background: #eef8f0 !important;
-  border-color: #cde8d2 !important;
-}
-
 /* Restaurar indicadores originais do catálogo */
 .productAdminMetrics {
   display: grid !important;
@@ -2973,7 +2587,6 @@ textarea.fc {
     grid-template-columns: 1fr !important;
   }
 }
-
 
 /* PETSISTER — APRESENTAÇÃO DOS PRODUTOS NA TABELA */
 
@@ -3032,7 +2645,6 @@ textarea.fc {
   font-weight: 850;
   white-space: nowrap;
 }
-
 
 /* =========================================
    PETSISTER — DESIGN DA PÁGINA DE PEDIDOS
@@ -3203,7 +2815,6 @@ textarea.fc {
     min-width: 0;
   }
 }
-
 
 /* =========================================
    PETSISTER — MODAL PROFISSIONAL DE PEDIDOS

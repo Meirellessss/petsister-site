@@ -4,22 +4,11 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { Banner } from "@/lib/types";
 import { excluirBanner, salvarBanner } from "../actions";
 import styles from "../admin.module.css";
 
-type Banner = {
-  id: number;
-  tipo: "principal" | "anuncio";
-  titulo: string;
-  descricao: string;
-  etiqueta: string;
-  imagem_url: string;
-  texto_botao: string;
-  link_destino: string;
-  ordem: number;
-  ativo: boolean;
-  criado_em?: string;
-};
+
 
 type FormularioBanner = {
   id?: number;

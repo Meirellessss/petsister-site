@@ -1,7 +1,6 @@
 
 import { createClient } from "@/lib/supabase/server";
 import {
-  getCategorias,
   getProdutosDisponiveis,
   getUsuarioAtual,
   getCartCount,
@@ -13,13 +12,11 @@ export default async function Home() {
   const supabase = await createClient();
 
   const [
-    categorias,
     produtos,
     cartCount,
     resultadoLoja,
     resultadoBanners,
   ] = await Promise.all([
-    getCategorias(),
     getProdutosDisponiveis(),
     usuario ? getCartCount(usuario.id) : Promise.resolve(0),
     supabase.rpc("petsister_dados_loja_publicos"),
@@ -28,7 +25,7 @@ export default async function Home() {
       .select("*")
       .order("ordem", { ascending: true })
       .order("id", { ascending: true }),
-    ]);
+  ]);
 
   const registro =
     !resultadoLoja.error && resultadoLoja.data?.length
@@ -56,7 +53,6 @@ export default async function Home() {
 
   return (
     <Landing
-      categorias={categorias}
       produtos={produtos}
       banners={bannersAtivos}
       cartCount={cartCount}

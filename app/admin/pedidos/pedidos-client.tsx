@@ -6,16 +6,9 @@ import { useRouter } from "next/navigation";
 import type { Pedido, StatusPedido } from "@/lib/types";
 import { atualizarStatusPedido } from "../actions";
 import { detalhePedido } from "@/app/pedidos/actions";
+import { BADGE_STATUS_PEDIDO as badgeStyle } from "@/lib/status-ui";
 import styles from "../admin.module.css";
-
-const badgeStyle: Record<
-  string,
-  { background: string; color: string }
-> = {
-  pendente: { background: "#fff7ed", color: "#c2410c" },
-  pago: { background: "#f0fdf4", color: "#166534" },
-  cancelado: { background: "#fef2f2", color: "#991b1b" },
-};
+import { formatarMoedaBRL as formatarMoeda } from "@/lib/formatadores";
 
 const statusLabel: Record<StatusPedido, string> = {
   pendente: "Pendente",
@@ -24,13 +17,6 @@ const statusLabel: Record<StatusPedido, string> = {
 };
 
 type Detalhe = Awaited<ReturnType<typeof detalhePedido>> | { erro: string };
-
-function formatarMoeda(valor: number) {
-  return Number(valor).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
 
 export default function PedidosClient({
   pedidos,

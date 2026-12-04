@@ -1,26 +1,4 @@
-.nav {
-  background: rgba(255, 250, 243, 0.95);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(14px);
-  padding: 0.85rem 2rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-.logo {
-  display: flex;
-  align-items: center;
-}
-.logo img {
-  height: 44px;
-  width: auto;
-}
-.nav a:last-child {
-  margin-left: auto;
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--muted);
-}
+
 .page {
   max-width: 1000px;
   margin: 0 auto;
@@ -189,7 +167,6 @@
   font-size: 0.9rem;
   font-weight: 600;
 }
-
 
 .page {
   width: 100%;

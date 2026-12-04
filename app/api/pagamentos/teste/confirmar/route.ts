@@ -2,21 +2,12 @@ import { NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { pagamentoTesteHabilitado } from "@/lib/pagamento-teste";
 
 export const runtime = "nodejs";
 
-function testeHabilitado() {
-  return (
-    process.env.PETSISTER_PAGAMENTO_TESTE === "true" &&
-    (
-      process.env.NODE_ENV !== "production" ||
-      process.env.VERCEL_ENV === "preview"
-    )
-  );
-}
-
 export async function POST(request: Request) {
-  if (!testeHabilitado()) {
+  if (!pagamentoTesteHabilitado()) {
     return NextResponse.json(
       { erro: "Pagamento de teste desativado." },
       { status: 404 }

@@ -8,13 +8,13 @@ import type { Produto } from "@/lib/types";
 import { adicionarAoCarrinho } from "@/app/carrinho/actions";
 import Icon from "@/components/Icon";
 import styles from "./produto.module.css";
-
-function formatarPreco(valor: number) {
-  return Number(valor).toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+import {
+  calcularValorParcela,
+  calcularPrecoComDesconto,
+  formatarPrecoComMilhar as formatarPreco,
+  normalizarDescontoPercentual,
+} from "@/lib/formatadores";
+import { obterPrimeiraImagem } from "@/lib/imagens";
 
 function nomePorte(porte: Produto["porte"]) {
   switch (porte) {
@@ -59,15 +59,12 @@ const indiceSeguro = Math.min(
 
 const imagemAtual = imagens[indiceSeguro];
   
-const desconto = Math.min(
-  90,
-  Math.max(0, Number(produto.desconto_percentual ?? 0))
+const desconto = normalizarDescontoPercentual(
+  produto.desconto_percentual
 );
 
 const precoOriginal = Number(produto.preco);
-
-const precoFinal =
-  Math.round(precoOriginal * (1 - desconto / 100) * 100) / 100;
+const precoFinal = calcularPrecoComDesconto(precoOriginal, desconto);
 
 const parcelasProduto = Math.min(
   12,
@@ -80,8 +77,7 @@ const exibirParcelamento =
     : parcelamentoAtivo) &&
   parcelasProduto > 1;
 
-const valorParcela =
-  Math.round((precoFinal / parcelasProduto) * 100) / 100;
+const valorParcela = calcularValorParcela(precoFinal, parcelasProduto);
 
   const [abaAtiva, setAbaAtiva] = useState<"descricao" | "informacoes">(
     "descricao"
@@ -416,7 +412,7 @@ const valorParcela =
         >
           <div className={styles.relatedImage}>
             {item.imagem ? (
-              <img src={item.imagem.split(/\r?\n/)[0]} alt={item.nome} />
+              <img src={obterPrimeiraImagem(item.imagem)!} alt={item.nome} />
             ) : (
               <span className={styles.relatedPlaceholder}>
                 <Icon name="pata" size={38} />
