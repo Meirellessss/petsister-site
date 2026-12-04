@@ -34,9 +34,14 @@ boleto usam os dados fictícios definidos no servidor. O Pix de teste pode ser
 aprovado automaticamente pelo provedor. O teste de boleto valida apenas a emissão.
 Consulte o resultado na tela de checkout ou em **Meus pedidos → Pagamento**.
 
-O fluxo valida o retorno da Orders API e não modifica estoque. O checkout está
-limitado ao desenvolvimento local. Uma implantação futura precisa de confirmação
-assíncrona por webhook, controle de estoque e revisão das permissões do Supabase.
+O fluxo valida o retorno da Orders API e não modifica estoque. Na Vercel, ele
+roda somente como Preview da branch `checkout-mercado-pago`, com a URL e a chave
+pública do projeto separado `petsister-preview`, a chave privada desse projeto
+em `SUPABASE_PREVIEW_SECRET_KEY` e as duas credenciais de teste do Mercado Pago.
+O banco de Preview precisa ter o schema da loja e dados fictícios.
+
+Para aceitar pagamentos reais, ainda é necessário implementar confirmação
+assíncrona por webhook, controle de estoque e revisar as permissões do Supabase.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

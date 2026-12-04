@@ -79,7 +79,7 @@ async function processar(request: Request, context: Context) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return erro("Entre na sua conta para continuar.", 401);
 
-  const admin = createAdminClient();
+  const admin = createAdminClient(config.supabaseSecretKey);
   const { data: pedido, error } = await admin.from("petsister_pedidos")
     .select("id,total,status,mp_ambiente,mp_order_id,mp_idempotency_key")
     .eq("id", id).eq("usuario_id", user.id).maybeSingle();
