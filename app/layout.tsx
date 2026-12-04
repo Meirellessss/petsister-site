@@ -1,20 +1,6 @@
 import type { Metadata } from "next";
-import { Fraunces, Roboto } from "next/font/google";
 
 import "./globals.css";
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  weight: ["300", "400", "600", "900"],
-});
-
-const roboto = Roboto({
-  variable: "--font-roboto",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
 
 export const metadata: Metadata = {
   title: "Pet Sister — Tudo para cães e gatos · Disk Entrega",
@@ -24,7 +10,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-   <html lang="pt-BR" className={`${fraunces.variable} ${roboto.variable}`}>
+    <html lang="pt-BR">
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;0,900;1,300;1,400;1,600;1,900&family=Roboto:wght@400;500;700&display=swap"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
