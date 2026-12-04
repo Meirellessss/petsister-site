@@ -141,6 +141,8 @@
   font-size: 1.3rem;
 }
 .btnCheckout {
+  display: block;
+  text-align: center;
   width: 100%;
   background: var(--p600);
   color: #fff;

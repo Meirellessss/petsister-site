@@ -1,5 +1,6 @@
 import AreaHeader from "@/components/AreaHeader";
 import Link from "next/link";
+import { checkoutTesteConfig } from "@/lib/mercado-pago";
 import { getMeusPedidos, getUsuarioAtual } from "@/lib/queries";
 import PedidosLista from "./pedidos-lista";
 import styles from "./pedidos.module.css";
@@ -36,7 +37,7 @@ export default async function PedidosPage({
             </div>
           </div>
         ) : (
-          <PedidosLista pedidos={pedidos} />
+          <PedidosLista pedidos={pedidos} checkoutDisponivel={Boolean(checkoutTesteConfig())} />
         )}
       </div>
     </div>

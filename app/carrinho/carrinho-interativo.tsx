@@ -15,10 +15,12 @@ export default function CarrinhoInterativo({
   itens,
   pedidoId,
   subtotal,
+  checkoutDisponivel,
 }: {
   itens: ItemPedidoComProduto[];
   pedidoId: number;
   subtotal: number;
+  checkoutDisponivel: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [erro, setErro] = useState("");
@@ -125,7 +127,11 @@ export default function CarrinhoInterativo({
             <span>R$ {formatarPreco(subtotal)}</span>
           </div>
           {erro && <div style={{ color: "#991b1b", fontSize: ".85rem", marginTop: ".6rem" }}>⚠ {erro}</div>}
-          <button
+          {checkoutDisponivel ? (
+            <Link href={`/checkout/${pedidoId}`} className={styles.btnCheckout}>
+              Ir para o checkout de teste
+            </Link>
+          ) : <button
   className={styles.btnCheckout}
   type="button"
   onClick={iniciarPagamentoTeste}
@@ -135,7 +141,7 @@ export default function CarrinhoInterativo({
   {iniciandoPagamento
     ? "Preparando pagamento..."
     : "Continuar para pagamento (teste)"}
-</button>
+</button>}
           <Link href="/" className={styles.btnBack}>
           ← Continuar comprando
           </Link>

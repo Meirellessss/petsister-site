@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Pedido } from "@/lib/types";
 import { detalhePedido } from "./actions";
 import styles from "./pedidos.module.css";
@@ -17,7 +18,10 @@ function formatarPreco(v: number) {
 
 type Detalhe = Awaited<ReturnType<typeof detalhePedido>>;
 
-export default function PedidosLista({ pedidos }: { pedidos: (Pedido & { qtd: number })[] }) {
+export default function PedidosLista({ pedidos, checkoutDisponivel }: {
+  pedidos: (Pedido & { qtd: number })[];
+  checkoutDisponivel: boolean;
+}) {
   const [aberto, setAberto] = useState<number | null>(null);
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
 
@@ -55,13 +59,16 @@ export default function PedidosLista({ pedidos }: { pedidos: (Pedido & { qtd: nu
                 <td style={{ fontWeight: 700, color: "var(--p700)" }}>R$ {formatarPreco(p.total)}</td>
                 <td>
                   <span className={styles.badge} style={badgeStyle[p.status]}>
-                    {p.status}
+                    {String(p.status) === "aguardando_pagamento" ? "Aguardando pagamento" : p.status}
                   </span>
                 </td>
                 <td>
                   <button className={styles.btnSm} onClick={() => verPedido(p.id)}>
                     Ver
                   </button>
+                  {checkoutDisponivel && String(p.status) === "aguardando_pagamento" && (
+                    <Link className={styles.btnSm} href={`/checkout/${p.id}`}>Pagamento</Link>
+                  )}
                 </td>
               </tr>
             ))}

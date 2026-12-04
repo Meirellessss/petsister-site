@@ -1,5 +1,6 @@
 import AreaHeader from "@/components/AreaHeader";
 import Link from "next/link";
+import { checkoutTesteConfig } from "@/lib/mercado-pago";
 import { getPedidoPendente, getUsuarioAtual } from "@/lib/queries";
 import CarrinhoInterativo from "./carrinho-interativo";
 import styles from "./carrinho.module.css";
@@ -34,7 +35,10 @@ export default async function CarrinhoPage() {
             </div>
           </div>
         ) : (
-          <CarrinhoInterativo itens={itens} pedidoId={pedido!.id} subtotal={subtotal} />
+          <CarrinhoInterativo
+            itens={itens} pedidoId={pedido!.id} subtotal={subtotal}
+            checkoutDisponivel={Boolean(checkoutTesteConfig())}
+          />
         )}
       </div>
     </div>
