@@ -28,11 +28,11 @@ type MercadoPago = new (key: string, options: { locale: string }) => {
 export default function Checkout({ id, total, publicKey, iniciado }: {
   id: number;
   total: number;
-  publicKey: string;
+  publicKey?: string;
   iniciado: boolean;
 }) {
   const router = useRouter();
-  const [metodo, setMetodo] = useState<Metodo>("cartao");
+  const [metodo, setMetodo] = useState<Metodo>(publicKey ? "cartao" : "pix");
   const [sdk, setSdk] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -72,7 +72,7 @@ export default function Checkout({ id, total, publicKey, iniciado }: {
   }, [iniciado, solicitar]);
 
   useEffect(() => {
-    if (!sdk || metodo !== "cartao" || temTransacao) return;
+    if (!publicKey || !sdk || metodo !== "cartao" || temTransacao) return;
     const MercadoPago = (window as Window & { MercadoPago?: MercadoPago }).MercadoPago;
     if (!MercadoPago) return;
     let ativo = true;
@@ -99,34 +99,37 @@ export default function Checkout({ id, total, publicKey, iniciado }: {
 
   return (
     <>
-      <Script src="https://sdk.mercadopago.com/js/v2" onReady={() => setSdk(true)}
-        onError={() => setErro("O formulário de cartão não pôde ser carregado.")} />
-      <p>Use somente dados fictícios e cartões de teste do Mercado Pago.</p>
+      {publicKey && <>
+        <Script src="https://sdk.mercadopago.com/js/v2" onReady={() => setSdk(true)}
+          onError={() => setErro("O formulário de cartão não pôde ser carregado.")} />
+        <p>Use somente dados fictícios e cartões de teste do Mercado Pago.</p>
+      </>}
       {erro && <p role="alert" style={{ color: "#991b1b" }}>{erro}</p>}
       {!temTransacao ? (
         <>
-          <fieldset disabled={ocupado} style={{ border: 0, margin: "16px 0", display: "flex", gap: 16, flexWrap: "wrap" }}>
+          {publicKey && <fieldset disabled={ocupado} style={{ border: 0, margin: "16px 0", display: "flex", gap: 16, flexWrap: "wrap" }}>
             <legend>Forma de pagamento</legend>
             {([["cartao", "Cartão de crédito"], ["pix", "Pix"], ["boleto", "Boleto"]] as const).map(([valor, rotulo]) => (
               <label key={valor}>
                 <input type="radio" name="pagamento" checked={metodo === valor} onChange={() => setMetodo(valor)} /> {rotulo}
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
           {metodo === "cartao" ? <div id="cartao-mercado-pago" /> : (
             <button className={styles.btnCheckout} disabled={ocupado} onClick={() => void solicitar({ metodo }).catch(() => {})}>
-              {ocupado ? "Gerando pagamento…" : metodo === "pix" ? "Gerar Pix de teste" : "Gerar boleto de teste"}
+              {ocupado ? "Gerando pagamento…" : !publicKey ? "Gerar Pix" :
+                metodo === "pix" ? "Gerar Pix de teste" : "Gerar boleto de teste"}
             </button>
           )}
         </>
       ) : (
         <div aria-live="polite">
-          <p>{resultado?.status === "aprovado" ? "Pagamento de teste aprovado." :
-            resultado?.status === "encerrado" ? "Pagamento de teste encerrado." :
-            resultado?.status === "pendente" ? "Aguardando pagamento de teste." : "Consultando pagamento de teste…"}</p>
+          <p>{resultado?.status === "aprovado" ? "Pagamento aprovado." :
+            resultado?.status === "encerrado" ? "Pagamento encerrado." :
+            resultado?.status === "pendente" ? "Aguardando pagamento." : "Consultando pagamento…"}</p>
           {resultado?.qr && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img width={180} height={180} src={`data:image/png;base64,${resultado.qr}`} alt="QR Code Pix de teste" />
+            <img width={180} height={180} src={`data:image/png;base64,${resultado.qr}`} alt="QR Code Pix" />
           )}
           {resultado?.pix && <label>Pix Copia e Cola <input style={{ width: "100%" }} readOnly value={resultado.pix} /></label>}
           {resultado?.boleto && <label>Linha digitável <input style={{ width: "100%" }} readOnly value={resultado.boleto} /></label>}

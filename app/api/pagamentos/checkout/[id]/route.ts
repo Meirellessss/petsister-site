@@ -1,4 +1,5 @@
 import { checkoutTesteConfig } from "@/lib/mercado-pago";
+import { checkoutProducaoConfig, conciliarPix, consultarOrder, orderIdValido, ordersUrl } from "@/lib/mercado-pago-producao";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -70,7 +71,8 @@ function pagamento(dados: Record<string, unknown>) {
 
 async function processar(request: Request, context: Context) {
   const config = checkoutTesteConfig();
-  if (!config) return erro("Checkout de teste indisponível.", 404);
+  const producao = checkoutProducaoConfig();
+  if (!config && !producao) return erro("Checkout indisponível.", 404);
 
   const id = Number((await context.params).id);
   if (!Number.isSafeInteger(id) || id <= 0) return erro("Pedido inválido.", 400);
@@ -79,6 +81,8 @@ async function processar(request: Request, context: Context) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return erro("Entre na sua conta para continuar.", 401);
 
+  if (producao) return processarPixReal(request, id, user.id, user.email, producao);
+  if (!config) return erro("Checkout indisponível.", 404);
   const admin = createAdminClient(config.supabaseSecretKey);
   const { data: pedido, error } = await admin.from("petsister_pedidos")
     .select("id,total,status,mp_ambiente,mp_order_id,mp_idempotency_key")
@@ -208,7 +212,75 @@ export async function POST(request: Request, context: Context) {
   try {
     return await processar(request, context);
   } catch {
-    return erro("Falha ao consultar o pagamento de teste. Tente novamente.", 502);
+    return erro("Falha ao consultar o pagamento. Tente novamente.", 502);
   }
+}
+
+async function processarPixReal(
+  request: Request,
+  id: number,
+  usuarioId: string,
+  email: string | undefined,
+  config: NonNullable<ReturnType<typeof checkoutProducaoConfig>>,
+) {
+  const admin = createAdminClient(config.supabaseSecretKey);
+  const { data: pedido, error } = await admin.from("petsister_pedidos")
+    .select("status,mp_ambiente,mp_order_id,mp_idempotency_key")
+    .eq("id", id).eq("usuario_id", usuarioId).maybeSingle();
+  if (error) throw error;
+  if (!pedido) return erro("Pedido não encontrado.", 404);
+  if (pedido.mp_ambiente === "teste") return erro("Pedido indisponível.", 409);
+  if (pedido.status === "pago") return Response.json({ status: "aprovado" });
+  if (pedido.status === "cancelado") return Response.json({ status: "encerrado" });
+
+  let orderId = pedido.mp_order_id;
+  let referencia = pedido.mp_idempotency_key;
+  let resposta: Response;
+  if (orderIdValido(orderId)) {
+    resposta = await consultarOrder(orderId, config.accessToken);
+  } else {
+    const dados = await request.json().catch(() => null);
+    if (dados?.consultar === true) return Response.json({ status: "novo" });
+    if (dados?.metodo !== "pix" || !email || typeof dados.total !== "number" ||
+        !Number.isFinite(dados.total) || dados.total <= 0) return erro("Dados de pagamento inválidos.", 400);
+
+    const { data: reserva, error: erroReserva } = await admin.rpc("petsister_reservar_pagamento_producao", {
+      p_pedido_id: id, p_usuario_id: usuarioId, p_total: dados.total,
+    });
+    if (erroReserva) return erro("Confira o valor e o estoque do pedido antes de tentar novamente.", 409);
+    referencia = reserva.idempotency_key;
+    orderId = reserva.mp_order_id;
+    if (orderIdValido(orderId)) {
+      resposta = await consultarOrder(orderId, config.accessToken);
+    } else {
+      const valor = Number(reserva.total).toFixed(2);
+      resposta = await fetch(ordersUrl, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.accessToken}`,
+          "Content-Type": "application/json",
+          "X-Idempotency-Key": referencia,
+        },
+        body: JSON.stringify({
+          type: "online", processing_mode: "automatic",
+          external_reference: referencia, total_amount: valor,
+          payer: { email },
+          transactions: { payments: [{
+            amount: valor, expiration_time: "PT30M", payment_method: { id: "pix", type: "bank_transfer" },
+          }] },
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+    }
+  }
+
+  if (!resposta.ok) return erro("O Mercado Pago não concluiu a solicitação. Tente novamente neste pedido.", 502);
+  const order = await resposta.json();
+  if (order?.external_reference !== referencia || (orderId && order?.id !== orderId)) {
+    return erro("O pagamento não corresponde ao pedido.", 502);
+  }
+  const resultado = await conciliarPix(order, admin);
+  if (!resultado || resultado.status === "ignorado") return erro("O pagamento não corresponde ao pedido.", 502);
+  return Response.json(resultado);
 }
 

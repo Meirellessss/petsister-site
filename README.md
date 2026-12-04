@@ -40,8 +40,25 @@ pública do projeto separado `petsister-preview`, a chave privada desse projeto
 em `SUPABASE_PREVIEW_SECRET_KEY` e as duas credenciais de teste do Mercado Pago.
 O banco de Preview precisa ter o schema da loja e dados fictícios.
 
-Para aceitar pagamentos reais, ainda é necessário implementar confirmação
-assíncrona por webhook, controle de estoque e revisar as permissões do Supabase.
+### Pix na loja publicada
+
+A primeira versão de produção aceita Pix. Cartão e boleto continuam no Preview
+de teste. Antes de ativar na loja, valide as migrações de integridade e de
+pagamento em um banco separado e aplique-as na ordem da pasta
+`supabase/migrations`. Elas pressupõem que o schema do PetSister já existe.
+
+O responsável pela conta Mercado Pago configura notificações de Orders em
+`https://petsister.vercel.app/api/pagamentos/webhook`. Na Vercel, o deploy
+de produção usa `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` e
+`SUPABASE_SECRET_KEY`. Após validar a assinatura e a conciliação de
+pedidos, a ativação é feita com `PETSISTER_CHECKOUT_REAL=true`
+exclusivamente em Production e um novo deploy.
+
+O saldo de estoque é reservado ao gerar o Pix. A conciliação guarda a baixa
+quando o Mercado Pago confirma o valor integral ou devolve a reserva quando
+a Order é encerrada. Em caso de falha de comunicação ao emitir, retome o mesmo
+pedido para reutilizar a chave de idempotência. Uma reserva sem Order associada
+deve ser investigada no painel do provedor antes de ser liberada.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

@@ -129,7 +129,7 @@ export default function CarrinhoInterativo({
           {erro && <div style={{ color: "#991b1b", fontSize: ".85rem", marginTop: ".6rem" }}>⚠ {erro}</div>}
           {checkoutDisponivel ? (
             <Link href={`/checkout/${pedidoId}`} className={styles.btnCheckout}>
-              Ir para o checkout de teste
+              Ir para o pagamento
             </Link>
           ) : <button
   className={styles.btnCheckout}
