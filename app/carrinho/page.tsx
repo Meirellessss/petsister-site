@@ -36,10 +36,15 @@ export default async function CarrinhoPage() {
             </div>
           </div>
         ) : (
-          <CarrinhoInterativo
-            itens={itens} pedidoId={pedido!.id} subtotal={subtotal}
-            checkoutDisponivel={Boolean(checkoutProducaoConfig() || checkoutTesteConfig())}
-          />
+          <>
+            <CarrinhoInterativo
+              itens={itens} pedidoId={pedido!.id} subtotal={subtotal}
+              checkoutDisponivel={Boolean(checkoutProducaoConfig() || checkoutTesteConfig())}
+            />
+            <Link href="/demonstracao" className={styles.btnBack}>
+              Demonstrar pagamento para o TCC
+            </Link>
+          </>
         )}
       </div>
     </div>
